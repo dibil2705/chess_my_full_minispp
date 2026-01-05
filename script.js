@@ -20,6 +20,12 @@ const BLACK_SVG = {
   k: 'icone/black/Chess_kdt45.svg'
 };
 
+const SPRITE_SOURCES = [...new Set([
+  ...Object.values(WHITE_SVG),
+  ...Object.values(BLACK_SVG),
+  'assets/stars/gold-star.svg'
+])];
+
 // Default: empty board while ждем задачу
 const START_FEN = '8/8/8/8/8/8/8/8 w - - 0 1';
 
@@ -64,6 +70,9 @@ const files = ['a','b','c','d','e','f','g','h'];
 const ranks = ['8','7','6','5','4','3','2','1'];
 
 const boardEl = document.getElementById('board');
+const boardWrapperEl = document.querySelector('.board-wrapper');
+const boardLoaderEl = document.getElementById('boardLoader');
+const boardLoaderTextEl = document.getElementById('boardLoaderText');
 const fenOutEl = document.getElementById('fenOut');
 const statusEl = document.getElementById('status');
 const promotionOverlay = document.getElementById('promotionOverlay');
@@ -107,6 +116,34 @@ const boardPalettes = {
 
 function getBoardPalette(name){
   return boardPalettes[name] || boardPalettes.default;
+}
+
+function setBoardLoading(isLoading, message){
+  if (boardWrapperEl){
+    boardWrapperEl.classList.toggle('loading', !!isLoading);
+  }
+  if (boardLoaderEl){
+    boardLoaderEl.hidden = !isLoading;
+    boardLoaderEl.setAttribute('aria-busy', isLoading ? 'true' : 'false');
+  }
+  if (message && boardLoaderTextEl){
+    boardLoaderTextEl.textContent = message;
+  }
+}
+
+function preloadImage(src){
+  return new Promise((resolve) => {
+    const img = new Image();
+    const done = () => resolve(src);
+    img.onload = done;
+    img.onerror = done;
+    img.src = src;
+  });
+}
+
+function preloadAssets(){
+  setBoardLoading(true, 'Готовим фигуры...');
+  return Promise.allSettled(SPRITE_SOURCES.map(preloadImage));
 }
 
 function preventZoom(){
@@ -1380,6 +1417,8 @@ function render(){
         const img = document.createElement('img');
         img.alt = '';
         img.src = isPieceBlack ? (BLACK_SVG[piece] || '') : (WHITE_SVG[piece] || '');
+        img.loading = 'eager';
+        img.decoding = 'async';
         img.draggable = false; // keep drag handling on container
         p.appendChild(img);
 
@@ -1663,6 +1702,7 @@ function onDrop(e){
 
 async function fetchRandomPuzzle(){
   closePuzzleOverlay();
+  setBoardLoading(true, 'Загружаем задачу...');
   puzzleMode = false;
   puzzleSolutionTargetFen = null;
   puzzleLoading = true;
@@ -1697,6 +1737,7 @@ async function fetchRandomPuzzle(){
     puzzleLoading = false;
     updatePuzzleStatus();
   }
+  setBoardLoading(false);
 }
 
 function openAnalysisPage(){
@@ -1747,6 +1788,7 @@ function hydratePuzzleState(){
     render();
     updatePuzzleStatus();
     ensureSolvedFeedbackVisible();
+    setBoardLoading(false);
     persistPuzzleState();
     return true;
   } catch (err){
@@ -1821,9 +1863,11 @@ promotionButtons.forEach(btn => {
 applyBoardPalette(loadPalettePreference());
 preventZoom();
 initTelegram();
-const restoredPuzzle = hydratePuzzleState();
-if (!restoredPuzzle){
-  resetMoveHistory(boardToFen(boardState));
-  render();
-  fetchRandomPuzzle();
-}
+preloadAssets().finally(() => {
+  const restoredPuzzle = hydratePuzzleState();
+  if (!restoredPuzzle){
+    resetMoveHistory(boardToFen(boardState));
+    render();
+    fetchRandomPuzzle();
+  }
+});
