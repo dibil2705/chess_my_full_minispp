@@ -94,6 +94,46 @@
       height: 100%;
     }
 
+    .board-wrapper.loading .board,
+    .board-wrapper.loading .coord-files,
+    .board-wrapper.loading .coord-ranks{
+      visibility: hidden;
+    }
+
+    .board-loader{
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.03), rgba(0,0,0,.6));
+      color: var(--text);
+      text-align: center;
+      padding: 16px;
+      z-index: 2600;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 12px 40px rgba(0,0,0,.35);
+    }
+    .board-loader[hidden]{ display: none; }
+    .board-loader__spinner{
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 4px solid rgba(255,255,255,.18);
+      border-top-color: var(--text);
+      animation: spin 1s linear infinite;
+      box-shadow: 0 8px 20px rgba(0,0,0,.35);
+    }
+    .board-loader__text{
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    @keyframes spin{
+      to{ transform: rotate(360deg); }
+    }
+
     .sq{
       display:flex;
       align-items:center;
@@ -529,6 +569,10 @@
       <div id="board" class="board" aria-label="Chess board"></div>
       <div id="filesBottom" class="coord-files" aria-hidden="true"></div>
       <div id="ranksLeft" class="coord-ranks" aria-hidden="true"></div>
+      <div id="boardLoader" class="board-loader" role="status" aria-live="polite" aria-busy="true">
+        <div class="board-loader__spinner" aria-hidden="true"></div>
+        <div id="boardLoaderText" class="board-loader__text">Готовим фигуры...</div>
+      </div>
       <div id="puzzleOverlay" class="puzzle-overlay" aria-live="polite" aria-atomic="true">
         <div class="puzzle-dialog">
           <div id="puzzleOverlayTitle" class="puzzle-overlay-title"></div>
